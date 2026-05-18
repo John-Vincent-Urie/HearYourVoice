@@ -2,21 +2,38 @@ services:
   php:
     build:
       context: ./laravel
+    command: >
+      sh -lc "mkdir -p /tmp/laravel-bootstrap storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+      && chown -R www-data:www-data /tmp/laravel-bootstrap storage bootstrap/cache
+      && chmod -R ug+rwX /tmp/laravel-bootstrap storage bootstrap/cache
+      && php-fpm -F"
     volumes:
       - ./laravel:/var/www
+      - laravel_storage:/var/www/storage
+      - laravel_bootstrap_cache:/var/www/bootstrap/cache
     expose:
       - "9000"
     working_dir: /var/www
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     environment:
-      - DB_HOST=mysql
-      - DB_PORT=3306
-      - DB_DATABASE=laravel
-      - DB_USERNAME=laravel
-      - DB_PASSWORD=laravel
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: laravel
+      DB_USERNAME: laravel
+      DB_PASSWORD: laravel
+      SESSION_DRIVER: cookie
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      APP_SERVICES_CACHE: /tmp/laravel-bootstrap/services.php
+      APP_PACKAGES_CACHE: /tmp/laravel-bootstrap/packages.php
+      APP_CONFIG_CACHE: /tmp/laravel-bootstrap/config.php
+      APP_ROUTES_CACHE: /tmp/laravel-bootstrap/routes.php
+      APP_EVENTS_CACHE: /tmp/laravel-bootstrap/events.php
     tty: true
-
+    
   nginx:
     image: nginx:alpine
     depends_on:
@@ -35,6 +52,12 @@ services:
       MYSQL_DATABASE: laravel
       MYSQL_USER: laravel
       MYSQL_PASSWORD: laravel
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     ports:
       - "3306:3306"
     volumes:
@@ -54,3 +77,5 @@ services:
 
 volumes:
   mysql_data:
+  laravel_storage:
+  laravel_bootstrap_cache:
