@@ -31,6 +31,36 @@ laravel-testing/
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser / API Client]
+    Nginx[Nginx container<br/>localhost:8000]
+    PHP[Laravel + PHP-FPM container<br/>php:9000]
+    MySQL[MySQL 8.4 container<br/>mysql:3306]
+    PMA[phpMyAdmin container<br/>localhost:8080]
+    Code[Laravel source code<br/>./laravel]
+    Volume[(Docker volume<br/>mysql_data)]
+
+    Browser -->|HTTP| Nginx
+    Nginx -->|FastCGI| PHP
+    PHP -->|SQL| MySQL
+    PMA -->|SQL| MySQL
+    Code -->|bind mount| Nginx
+    Code -->|bind mount| PHP
+    MySQL -->|persistent storage| Volume
+```
+
+### Request Flow
+
+1. Requests enter through `nginx` at `http://localhost:8000`.
+2. Nginx serves the Laravel `public/` directory and forwards PHP execution to `php:9000`.
+3. Laravel runs inside the `php` container and connects to `mysql` over Docker's internal network.
+4. `phpMyAdmin` is exposed at `http://localhost:8080` and connects to the same MySQL service.
+
+---
+
 ## 🚀 How to Run
 
 ### 1️⃣ Clone the Repository
